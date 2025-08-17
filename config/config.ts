@@ -1,8 +1,13 @@
+import dotenv from "dotenv"
+dotenv.config()
+
+const environment: string = process.env.ENVIRONMENT || "dev"
+
 export const config = {
     region: "ap-south-1",
     vpc: {
         cidrBlock: "10.0.0.0/16",
-        name: "main-vpc",
+        name: `${environment}-vpc`,
         enableDnsHostnames: true,
         enableDnsSupport: true,
     },
@@ -30,11 +35,11 @@ export const config = {
     },
     gateways: {
         internetGateway: {
-            name: "main-igw",
+            name: `${environment}-igw`,
         },
         natGateway: {
-            name: "main-nat-gateway",
-            eipName: "nat-gateway-eip",
+            name: `${environment}-nat-gateway`,
+            eipName: `${environment}-nat-gateway-eip`,
         },
     },
     routeTables: {
@@ -45,32 +50,8 @@ export const config = {
             name: "private-route-table",
         },
     },
-    eks: {
-        clusterName: "main-eks-cluster",
-        version: "1.33",
-        endpointConfig: {
-            privateAccess: true,
-            publicAccess: true,
-            publicAccessCidrs: ["0.0.0.0/0"],
-        },
-        nodeGroup: {
-            name: "main-node-group",
-            instanceTypes: ["c5a.xlarge"],
-            scalingConfig: {
-                minSize: 1,
-                maxSize: 5,
-                desiredSize: 1,
-            },
-            diskSize: 30,
-            capacityType: "ON_DEMAND",
-        },
-        securityGroup: {
-            name: "eks-node-group-sg",
-            description: "Security group for EKS node groups",
-        },
-    },
     ecr: {
-        repositoryName: "velocity",
+        repositoryName: `${environment}`,
         imageTagMutability: "MUTABLE",
         scanOnPush: true,
         lifecyclePolicy: {
@@ -90,10 +71,34 @@ export const config = {
             ],
         },
     },
+    eks: {
+        clusterName: `${environment}-eks-cluster`,
+        version: "1.33",
+        endpointConfig: {
+            privateAccess: true,
+            publicAccess: true,
+            publicAccessCidrs: ["0.0.0.0/0"],
+        },
+        nodeGroup: {
+            name: `${environment}-node-group`,
+            instanceTypes: ["c5a.xlarge"],
+            scalingConfig: {
+                minSize: 1,
+                maxSize: 5,
+                desiredSize: 1,
+            },
+            diskSize: 30,
+            capacityType: "ON_DEMAND",
+        },
+        securityGroup: {
+            name: `${environment}-eks-node-group-sg`,
+            description: "Security group for EKS node groups",
+        },
+    },
     codebuild: {
-        projectName: "velocity-build",
+        projectName: "MarkDownRender-build",
         description: "CodeBuild project for building and pushing Docker images to ECR",
-        serviceRole: "codebuild-velocity-service-role",
+        serviceRole: "codebuild-MarkDownRender-service-role",
         environment: {
             computeType: "BUILD_GENERAL1_MEDIUM",
             image: "aws/codebuild/amazonlinux2-x86_64-standard:4.0",
@@ -111,11 +116,11 @@ export const config = {
         timeoutInMinutes: 60,
     },
     codepipeline: {
-        pipelineName: "velocity-pipeline",
+        pipelineName: `${environment}-pipeline`,
         description: "CI/CD pipeline for building and deploying applications",
-        serviceRole: "codepipeline-velocity-service-role",
+        serviceRole: `${environment}-codepipeline-service-role`,
         artifactStore: {
-            bucketName: "velocity-pipeline-artifacts",
+            bucketName: `${environment}-pipeline-artifacts-${environment}`,
             type: "S3",
         },
         source: {
@@ -124,8 +129,8 @@ export const config = {
             provider: "GitHub",
             owner: "RjRaju143", // Update this
             repo: "MarkDownRender", // Update this
-            branch: "main",
-            oauthToken: "github-token", // Update this or use AWS Secrets Manager
+            branch: "main", // Update this
+            oauthToken: process.env.GIT_OAUTH_TOKEN as string, // Update this
         },
         build: {
             stageName: "Build",
@@ -135,6 +140,6 @@ export const config = {
     },
     tags: {
         project: "aws-vpc-infrastructure",
-        environment: "dev",
+        environment: `${environment}`,
     },
 };

@@ -101,14 +101,14 @@ export function createCodepipeline(codebuild: CodebuildOutputs): CodepipelineOut
     });
 
     // CodePipeline
-    const codepipeline = new aws.codepipeline.Pipeline("velocity-pipeline", {
+    const codepipeline = new aws.codepipeline.Pipeline("codepipeline", {
         name: config.codepipeline.pipelineName,
         roleArn: codepipelineServiceRole.arn,
         
-        artifactStore: {
+        artifactStores: [{
             location: artifactBucket.bucket,
             type: config.codepipeline.artifactStore.type,
-        },
+        }],
         
         stages: [
             {

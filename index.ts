@@ -1,14 +1,14 @@
 import { createVpc } from "./modules/vpc";
 import { createEks } from "./modules/eks";
 import { createEcr } from "./modules/ecr";
-// import { createCodebuild } from "./modules/codebuild";
-// import { createCodepipeline } from "./modules/codepipeline";
+import { createCodebuild } from "./modules/codebuild";
+import { createCodepipeline } from "./modules/codepipeline";
 
 const vpc = createVpc();
-const eks = createEks(vpc);
 const ecr = createEcr();
-// const codebuild = createCodebuild(ecr);
-// const codepipeline = createCodepipeline(codebuild);
+const eks = createEks(vpc);
+const codebuild = createCodebuild(ecr);
+const codepipeline = createCodepipeline(codebuild);
 
 export const vpcId = vpc.vpcId;
 export const publicSubnetIds = vpc.publicSubnetIds;
@@ -28,11 +28,11 @@ export const ecrRepositoryArn = ecr.repositoryArn;
 export const ecrRepositoryName = ecr.repositoryName;
 export const ecrRegistryId = ecr.registryId;
 
-// export const codebuildProjectName = codebuild.projectName;
-// export const codebuildProjectArn = codebuild.projectArn;
-// export const codebuildServiceRoleArn = codebuild.serviceRoleArn;
+export const codebuildProjectName = codebuild.projectName;
+export const codebuildProjectArn = codebuild.projectArn;
+export const codebuildServiceRoleArn = codebuild.serviceRoleArn;
 
-// export const codepipelineName = codepipeline.pipelineName;
-// export const codepipelineArn = codepipeline.pipelineArn;
-// export const codepipelineServiceRoleArn = codepipeline.serviceRoleArn;
-// export const codepipelineArtifactBucketName = codepipeline.artifactBucketName;
+export const codepipelineName = codepipeline.pipelineName;
+export const codepipelineArn = codepipeline.pipelineArn;
+export const codepipelineServiceRoleArn = codepipeline.serviceRoleArn;
+export const codepipelineArtifactBucketName = codepipeline.artifactBucketName;

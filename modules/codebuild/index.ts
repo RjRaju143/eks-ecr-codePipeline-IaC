@@ -11,7 +11,7 @@ export interface CodebuildOutputs {
 export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
     // Get current AWS account ID and region
     const current = aws.getCallerIdentity({});
-    const currentRegion = aws.getRegion({});
+    // const currentRegion = aws.getRegion({});
 
     // CodeBuild Service Role
     const codebuildServiceRole = new aws.iam.Role("codebuild-service-role", {
@@ -79,7 +79,7 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
     });
 
     // CodeBuild Project
-    const codebuildProject = new aws.codebuild.Project("velocity-codebuild", {
+    const codebuildProject = new aws.codebuild.Project("dev-codebuild", {
         name: config.codebuild.projectName,
         description: config.codebuild.description,
         serviceRole: codebuildServiceRole.arn,
