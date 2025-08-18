@@ -11,7 +11,7 @@ export interface CodepipelineOutputs {
 
 export function createCodepipeline(codebuild: CodebuildOutputs): CodepipelineOutputs {
     // Get current AWS account ID
-    const current = aws.getCallerIdentity({});
+    // const current = aws.getCallerIdentity({});
 
     // S3 bucket for pipeline artifacts
     const artifactBucket = new aws.s3.Bucket("pipeline-artifacts-bucket", {
@@ -95,6 +95,14 @@ export function createCodepipeline(codebuild: CodebuildOutputs): CodepipelineOut
                         "logs:PutLogEvents"
                     ],
                     Resource: `arn:aws:logs:${config.region}:*:*`
+                },
+                {
+                    Effect: "Allow",
+                    Action: [
+                        "eks:DescribeCluster",
+                        "eks:ListClusters"
+                    ],
+                    Resource: "*"
                 }
             ]
         })),
@@ -140,6 +148,20 @@ export function createCodepipeline(codebuild: CodebuildOutputs): CodepipelineOut
                     outputArtifacts: ["build_output"],
                     configuration: {
                         ProjectName: codebuild.projectName,
+                    },
+                }],
+            },
+            {
+                name: "Deploy",
+                actions: [{
+                    name: "DeployToEKS",
+                    category: "Build",
+                    owner: "AWS",
+                    provider: "CodeBuild",
+                    version: "1",
+                    inputArtifacts: ["build_output"],
+                    configuration: {
+                        ProjectName: codebuild.deployProjectName,
                     },
                 }],
             },

@@ -11,7 +11,7 @@ export interface EksOutputs {
     nodeGroupSecurityGroupId: any;
 }
 
-export function createEks(vpc: VpcOutputs): EksOutputs {
+export function createEks(vpc: VpcOutputs, codebuildRoleArn?: any, userArn?: any): EksOutputs {
     // EKS Cluster Service Role
     const eksClusterRole = new aws.iam.Role("eks-cluster-role", {
         assumeRolePolicy: JSON.stringify({
@@ -113,6 +113,10 @@ export function createEks(vpc: VpcOutputs): EksOutputs {
         version: config.eks.version,
         roleArn: eksClusterRole.arn,
         
+        accessConfig: {
+            authenticationMode: "API_AND_CONFIG_MAP",
+        },
+        
         vpcConfig: {
             subnetIds: [...vpc.privateSubnetIds, ...vpc.publicSubnetIds],
             endpointPrivateAccess: config.eks.endpointConfig.privateAccess,
@@ -149,6 +153,52 @@ export function createEks(vpc: VpcOutputs): EksOutputs {
     }, {
         dependsOn: [eksCluster],
     });
+
+    // Add CodeBuild role access to EKS cluster if provided
+    if (codebuildRoleArn) {
+        new aws.eks.AccessEntry("codebuild-access-entry", {
+            clusterName: eksCluster.name,
+            principalArn: codebuildRoleArn,
+            type: "STANDARD",
+            tags: {
+                Name: "codebuild-access-entry",
+                Project: config.tags.project,
+                Environment: config.tags.environment,
+            },
+        });
+
+        new aws.eks.AccessPolicyAssociation("codebuild-access-policy", {
+            clusterName: eksCluster.name,
+            principalArn: codebuildRoleArn,
+            policyArn: "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy",
+            accessScope: {
+                type: "cluster",
+            },
+        });
+    }
+
+    // Add user access to EKS cluster if provided
+    if (userArn) {
+        new aws.eks.AccessEntry("user-access-entry", {
+            clusterName: eksCluster.name,
+            principalArn: userArn,
+            type: "STANDARD",
+            tags: {
+                Name: "user-access-entry",
+                Project: config.tags.project,
+                Environment: config.tags.environment,
+            },
+        });
+
+        new aws.eks.AccessPolicyAssociation("user-access-policy", {
+            clusterName: eksCluster.name,
+            principalArn: userArn,
+            policyArn: "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy",
+            accessScope: {
+                type: "cluster",
+            },
+        });
+    }
 
     return {
         clusterName: eksCluster.name,

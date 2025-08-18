@@ -137,6 +137,11 @@ export const config = {
             actionName: "BuildAction",
             provider: "CodeBuild",
         },
+        deploy: {
+            stageName: "Deploy",
+            actionName: "DeployToEKS",
+            provider: "CodeBuild",
+        },
     },
     tags: {
         project: "aws-vpc-infrastructure",

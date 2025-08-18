@@ -6,6 +6,7 @@ export interface CodebuildOutputs {
     projectName: any;
     projectArn: any;
     serviceRoleArn: any;
+    deployProjectName: any;
 }
 
 export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
@@ -48,7 +49,9 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
                     ],
                     Resource: [
                         `arn:aws:logs:${config.region}:*:log-group:/aws/codebuild/${config.codebuild.projectName}`,
-                        `arn:aws:logs:${config.region}:*:log-group:/aws/codebuild/${config.codebuild.projectName}:*`
+                        `arn:aws:logs:${config.region}:*:log-group:/aws/codebuild/${config.codebuild.projectName}:*`,
+                        `arn:aws:logs:${config.region}:*:log-group:/aws/codebuild/${config.codebuild.projectName}-deploy`,
+                        `arn:aws:logs:${config.region}:*:log-group:/aws/codebuild/${config.codebuild.projectName}-deploy:*`
                     ]
                 },
                 {
@@ -71,6 +74,24 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
                         "s3:GetObject",
                         "s3:GetObjectVersion",
                         "s3:PutObject"
+                    ],
+                    Resource: "*"
+                },
+                {
+                    Effect: "Allow",
+                    Action: [
+                        "eks:DescribeCluster",
+                        "eks:ListClusters",
+                        "eks:DescribeNodegroup",
+                        "eks:ListNodegroups",
+                        "eks:AccessKubernetesApi"
+                    ],
+                    Resource: "*"
+                },
+                {
+                    Effect: "Allow",
+                    Action: [
+                        "sts:AssumeRole"
                     ],
                     Resource: "*"
                 }
@@ -129,9 +150,73 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
         },
     });
 
+    // Deploy CodeBuild Project
+    const deployProject = new aws.codebuild.Project("deploy-codebuild", {
+        name: `${config.codebuild.projectName}-deploy`,
+        description: "Deploy project for EKS deployment",
+        serviceRole: codebuildServiceRole.arn,
+        
+        artifacts: {
+            type: "CODEPIPELINE",
+        },
+        
+        environment: {
+            computeType: config.codebuild.environment.computeType,
+            image: config.codebuild.environment.image,
+            type: config.codebuild.environment.type,
+            privilegedMode: true,
+            
+            environmentVariables: [
+                {
+                    name: "EKS_CLUSTER_NAME",
+                    value: "dev-eks-cluster",
+                },
+                {
+                    name: "AWS_DEFAULT_REGION",
+                    value: config.region,
+                },
+            ],
+        },
+
+        source: {
+            type: "CODEPIPELINE",
+            buildspec: `version: 0.2
+phases:
+  install:
+    runtime-versions:
+      docker: 20
+    commands:
+      - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+      - chmod +x ./kubectl
+      - mv ./kubectl /usr/local/bin/kubectl
+  pre_build:
+    commands:
+      - aws eks update-kubeconfig --region ap-south-1 --name dev-eks-cluster
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_TAG=\${COMMIT_HASH:-latest}
+      - REPOSITORY_URI=589445360720.dkr.ecr.ap-south-1.amazonaws.com/dev
+  build:
+    commands:
+      - ls -la
+      - find . -name "*.yaml" -o -name "*.yml"
+      - echo "IMAGE_TAG is $IMAGE_TAG"
+      - echo "REPOSITORY_URI is $REPOSITORY_URI"
+      - cat kubernetes/deployment.yaml
+      - aws eks update-kubeconfig --region ap-south-1 --name dev-eks-cluster
+      - kubectl apply -f kubernetes/deployment.yaml --validate=false`,
+        },
+        
+        tags: {
+            Name: `${config.codebuild.projectName}-deploy`,
+            Project: config.tags.project,
+            Environment: config.tags.environment,
+        },
+    });
+
     return {
         projectName: codebuildProject.name,
         projectArn: codebuildProject.arn,
         serviceRoleArn: codebuildServiceRole.arn,
+        deployProjectName: deployProject.name,
     };
 }

@@ -1,13 +1,15 @@
+import * as aws from "@pulumi/aws";
 import { createVpc } from "./modules/vpc";
 import { createEks } from "./modules/eks";
 import { createEcr } from "./modules/ecr";
 import { createCodebuild } from "./modules/codebuild";
 import { createCodepipeline } from "./modules/codepipeline";
 
+const current = aws.getCallerIdentity({});
 const vpc = createVpc();
 const ecr = createEcr();
-const eks = createEks(vpc);
 const codebuild = createCodebuild(ecr);
+const eks = createEks(vpc, codebuild.serviceRoleArn, current.then(c => c.arn));
 const codepipeline = createCodepipeline(codebuild);
 
 export const vpcId = vpc.vpcId;
