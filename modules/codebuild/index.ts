@@ -169,7 +169,7 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
             environmentVariables: [
                 {
                     name: "EKS_CLUSTER_NAME",
-                    value: "dev-eks-cluster",
+                    value: config.eks.clusterName,
                 },
                 {
                     name: "AWS_DEFAULT_REGION",
@@ -191,18 +191,14 @@ phases:
       - mv ./kubectl /usr/local/bin/kubectl
   pre_build:
     commands:
-      - aws eks update-kubeconfig --region ap-south-1 --name dev-eks-cluster
+      - aws eks update-kubeconfig --region ${config.region} --name ${config.eks.clusterName}
       - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
       - IMAGE_TAG=\${COMMIT_HASH:-latest}
       - REPOSITORY_URI=589445360720.dkr.ecr.ap-south-1.amazonaws.com/dev
   build:
     commands:
-      - ls -la
-      - find . -name "*.yaml" -o -name "*.yml"
-      - echo "IMAGE_TAG is $IMAGE_TAG"
       - echo "REPOSITORY_URI is $REPOSITORY_URI"
-      - cat kubernetes/deployment.yaml
-      - aws eks update-kubeconfig --region ap-south-1 --name dev-eks-cluster
+      - aws eks update-kubeconfig --region ${config.region} --name ${config.eks.clusterName}
       - kubectl apply -f kubernetes/deployment.yaml --validate=false`,
         },
         
