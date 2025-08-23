@@ -1,4 +1,5 @@
 import * as aws from "@pulumi/aws";
+import * as pulumi from "@pulumi/pulumi";
 import { config } from "../../config/config";
 import { EcrOutputs } from "../ecr";
 
@@ -100,7 +101,7 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
     });
 
     // CodeBuild Project
-    const codebuildProject = new aws.codebuild.Project("dev-codebuild", {
+    const codebuildProject = new aws.codebuild.Project("codebuild", {
         name: config.codebuild.projectName,
         description: config.codebuild.description,
         serviceRole: codebuildServiceRole.arn,
@@ -180,7 +181,7 @@ export function createCodebuild(ecr: EcrOutputs): CodebuildOutputs {
 
         source: {
             type: "CODEPIPELINE",
-            buildspec: `version: 0.2
+            buildspec: pulumi.interpolate`version: 0.2
 phases:
   install:
     runtime-versions:
@@ -194,12 +195,13 @@ phases:
       - aws eks update-kubeconfig --region ${config.region} --name ${config.eks.clusterName}
       - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
       - IMAGE_TAG=\${COMMIT_HASH:-latest}
-      - REPOSITORY_URI=589445360720.dkr.ecr.ap-south-1.amazonaws.com/dev
+      - REPOSITORY_URI=${ecr.repositoryUrl}
   build:
     commands:
       - echo "REPOSITORY_URI is $REPOSITORY_URI"
       - aws eks update-kubeconfig --region ${config.region} --name ${config.eks.clusterName}
-      - kubectl apply -f kubernetes/deployment.yaml --validate=false`,
+      - kubectl apply -f ${config.codepipeline.deploy.deploymentPath} --validate=false
+`,
         },
         
         tags: {

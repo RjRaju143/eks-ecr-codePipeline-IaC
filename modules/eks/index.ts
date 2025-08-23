@@ -132,7 +132,7 @@ export function createEks(vpc: VpcOutputs, codebuildRoleArn?: any, userArn?: any
     });
 
     // EKS Node Group
-    const eksNodeGroup = new aws.eks.NodeGroup("main-node-group", {
+    const eksNodeGroup = new aws.eks.NodeGroup("node-group", {
         clusterName: eksCluster.name,
         nodeGroupName: config.eks.nodeGroup.name,
         nodeRoleArn: eksNodeGroupRole.arn,

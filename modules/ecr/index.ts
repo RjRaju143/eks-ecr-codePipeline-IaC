@@ -10,7 +10,7 @@ export interface EcrOutputs {
 
 export function createEcr(): EcrOutputs {
     // Create private ECR repository
-    const ecrRepository = new aws.ecr.Repository("dev-ecr", {
+    const ecrRepository = new aws.ecr.Repository("ecr", {
         name: config.ecr.repositoryName,
         imageTagMutability: config.ecr.imageTagMutability,
         
@@ -26,7 +26,7 @@ export function createEcr(): EcrOutputs {
     });
 
     // Create lifecycle policy to manage image retention
-    const lifecyclePolicy = new aws.ecr.LifecyclePolicy("dev-lifecycle-policy", {
+    const lifecyclePolicy = new aws.ecr.LifecyclePolicy("lifecycle-policy", {
         repository: ecrRepository.name,
         policy: JSON.stringify({
             rules: config.ecr.lifecyclePolicy.rules,
@@ -34,7 +34,7 @@ export function createEcr(): EcrOutputs {
     });
 
     // Create repository policy for EKS access
-    const repositoryPolicy = new aws.ecr.RepositoryPolicy("dev-repo-policy", {
+    const repositoryPolicy = new aws.ecr.RepositoryPolicy("repo-policy", {
         repository: ecrRepository.name,
         policy: JSON.stringify({
             Version: "2012-10-17",

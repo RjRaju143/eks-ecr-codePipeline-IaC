@@ -3,27 +3,27 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo Logging in to Amazon ECR...
-      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
-      - REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 589445360720.dkr.ecr.ap-south-1.amazonaws.com
       - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
-      - IMAGE_TAG=${COMMIT_HASH:=latest}
+      - IMAGE_TAG=${COMMIT_HASH:-latest}
+
   build:
     commands:
-      - echo Build started on `date`
-      - echo Building the Docker image...
-      - docker build -t $IMAGE_REPO_NAME:$IMAGE_TAG .
-      - docker tag $IMAGE_REPO_NAME:$IMAGE_TAG $REPOSITORY_URI:$IMAGE_TAG
-      - docker tag $IMAGE_REPO_NAME:$IMAGE_TAG $REPOSITORY_URI:latest
+      - echo "Building Docker image..."
+      - docker build -t 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:latest .
+      - docker tag 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:latest 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:$IMAGE_TAG
+
   post_build:
     commands:
-      - echo Build completed on `date`
-      - echo Pushing the Docker image...
-      - docker push $REPOSITORY_URI:$IMAGE_TAG
-      - docker push $REPOSITORY_URI:latest
-      - printf '[{"name":"app-name","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imagedefinitions.json
+      - echo "Pushing Docker images..."
+      - docker push 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:$IMAGE_TAG
+      - docker push 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:latest
+      - printf '[{"name":"app","imageUri":"%s"}]' 589445360720.dkr.ecr.ap-south-1.amazonaws.com/markdownapp-production:$IMAGE_TAG > imagedefinitions.json
 
 artifacts:
   files:
     - imagedefinitions.json
+    - kubernetes/**/*
   name: BuildArtifact
+

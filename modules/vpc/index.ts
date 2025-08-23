@@ -14,7 +14,7 @@ export function createVpc(): VpcOutputs {
         state: "available",
     });
 
-    const vpc = new aws.ec2.Vpc("main-vpc", {
+    const vpc = new aws.ec2.Vpc("vpc", {
         cidrBlock: config.vpc.cidrBlock,
         enableDnsHostnames: config.vpc.enableDnsHostnames,
         enableDnsSupport: config.vpc.enableDnsSupport,
@@ -25,7 +25,7 @@ export function createVpc(): VpcOutputs {
         },
     });
 
-    const internetGateway = new aws.ec2.InternetGateway("main-igw", {
+    const internetGateway = new aws.ec2.InternetGateway("igw", {
         vpcId: vpc.id,
         tags: {
             Name: config.gateways.internetGateway.name,
@@ -93,7 +93,7 @@ export function createVpc(): VpcOutputs {
         },
     });
 
-    const natGateway = new aws.ec2.NatGateway("main-nat-gateway", {
+    const natGateway = new aws.ec2.NatGateway("nat-gateway", {
         allocationId: eip.id,
         subnetId: publicSubnet1.id,
         tags: {
